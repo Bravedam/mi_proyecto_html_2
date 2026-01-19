@@ -1,0 +1,762 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Guía de Refuerzo: DB & Java Master</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&family=Fira+Code:wght@400;500&display=swap" rel="stylesheet">
+
+    <!-- Chosen Palette: Academic Warmth - Soft Off-Whites with Professional Slate and Alert Colors -->
+    <!-- 
+         Background: #F9FAFB (Cool Gray 50) mixed with #FFFBEB (Amber 50 for warmth)
+         Primary Text: #374151 (Gray 700)
+         Headings: #111827 (Gray 900)
+         Accent Blue (Java/Logic): #2563EB (Blue 600)
+         Accent Teal (DB/Stability): #0D9488 (Teal 600)
+         Accent Amber (Warnings/Concepts): #D97706 (Amber 600)
+    -->
+
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #FDFBF7; /* Warm off-white base */
+            color: #374151;
+        }
+        .code-font {
+            font-family: 'Fira Code', monospace;
+        }
+        
+        /* Chart Container Styling - MANDATORY */
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 600px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 300px;
+            max-height: 400px;
+        }
+        @media (min-width: 768px) {
+            .chart-container {
+                height: 350px;
+            }
+        }
+
+        .card-hover:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        }
+
+        .nav-link.active {
+            background-color: #EEF2FF;
+            color: #2563EB;
+            border-left: 4px solid #2563EB;
+        }
+
+        .flip-card {
+            perspective: 1000px;
+            height: 120px;
+            cursor: pointer;
+        }
+        .flip-card-inner {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            text-align: center;
+            transition: transform 0.6s;
+            transform-style: preserve-3d;
+        }
+        .flip-card.flipped .flip-card-inner {
+            transform: rotateY(180deg);
+        }
+        .flip-card-front, .flip-card-back {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            backface-visibility: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 0.5rem;
+            padding: 1rem;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+        .flip-card-back {
+            background-color: #2563EB;
+            color: white;
+            transform: rotateY(180deg);
+        }
+        .flip-card-front {
+            background-color: white;
+            border: 1px solid #E5E7EB;
+        }
+    </style>
+
+    <!-- Application Structure Plan: 
+         The app is a personalized study companion structured into 4 distinct modules based on the Source Guide's topics.
+         1. Dashboard Overview: High-level summary of the user's focus areas (ACID, CAP, POO, Syntax).
+         2. DB Core (RA4/RA7): Deep dive into ACID/Rollback and CAP Theorem using interactive simulators and charts.
+         3. Java OOP Logic (RA5): Visualizing abstract classes, inheritance (extends), and overloading vs overriding.
+         4. Syntax & Collections (RA6): A specific focus on the confusion points (size vs length, final vs static).
+         5. Knowledge Check: Interactive implementation of the "Key Questions" from the guide.
+         
+         Flow: Linear but skippable. The user is encouraged to start with DB concepts, move to Logic, and then verify with the Quiz.
+    -->
+
+    <!-- Visualization & Content Choices:
+         1. CAP Theorem Radar: Radar Chart. Goal: Relationships. Justification: Perfect for showing the "Pick Two" trade-off (CP vs AP vs CA).
+         2. Transaction Simulator: Interactive Buttons. Goal: Change. Justification: Users need to "feel" the rollback to understand Atomicity.
+         3. Syntax Comparator: Interactive Toggle Table. Goal: Compare. Justification: Direct side-by-side of .length vs .size() addresses the specific confusion in the source text.
+         4. Vocab Flashcards: 3D Flip Cards. Goal: Inform/Recall. Justification: Active recall for definitions like "Sobrecarga" and "Atomicidad".
+    -->
+
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+</head>
+<body class="flex flex-col md:flex-row h-screen overflow-hidden">
+
+    <!-- Mobile Header -->
+    <div class="md:hidden bg-white border-b p-4 flex justify-between items-center z-20">
+        <h1 class="font-bold text-lg text-slate-800">DB & Java Master</h1>
+        <button id="mobile-menu-btn" class="text-slate-600 font-bold p-2 border rounded">☰</button>
+    </div>
+
+    <!-- Sidebar Navigation -->
+    <nav id="sidebar" class="w-full md:w-64 bg-white border-r border-gray-200 flex-col hidden md:flex absolute md:relative z-10 h-full">
+        <div class="p-6 border-b border-gray-100">
+            <h1 class="text-2xl font-bold text-slate-800 tracking-tight">Guía<span class="text-blue-600">Master</span></h1>
+            <p class="text-xs text-gray-500 mt-2">Refuerzo Personalizado</p>
+        </div>
+        <div class="flex-1 overflow-y-auto py-4 space-y-1">
+            <button onclick="showSection('dashboard')" class="nav-link active w-full text-left px-6 py-3 text-sm font-medium text-gray-600 hover:bg-gray-50 transition-colors">
+                📊 Panel General
+            </button>
+            <button onclick="showSection('db-core')" class="nav-link w-full text-left px-6 py-3 text-sm font-medium text-gray-600 hover:bg-gray-50 transition-colors">
+                💾 Bases de Datos (ACID/CAP)
+            </button>
+            <button onclick="showSection('java-oop')" class="nav-link w-full text-left px-6 py-3 text-sm font-medium text-gray-600 hover:bg-gray-50 transition-colors">
+                ☕ Lógica POO
+            </button>
+            <button onclick="showSection('java-syntax')" class="nav-link w-full text-left px-6 py-3 text-sm font-medium text-gray-600 hover:bg-gray-50 transition-colors">
+                📝 Sintaxis y Colecciones
+            </button>
+            <button onclick="showSection('quiz')" class="nav-link w-full text-left px-6 py-3 text-sm font-medium text-gray-600 hover:bg-gray-50 transition-colors">
+                ✅ Autoevaluación
+            </button>
+        </div>
+        <div class="p-4 border-t border-gray-100">
+            <div class="bg-amber-50 rounded p-3 border border-amber-100">
+                <p class="text-xs text-amber-800 font-bold mb-1">Recordatorio Clave:</p>
+                <p class="text-xs text-amber-700">`ROLLBACK` deshace, `COMMIT` guarda.</p>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content Area -->
+    <main class="flex-1 overflow-y-auto p-4 md:p-8 bg-[#FDFBF7] scroll-smooth">
+        
+        <!-- SECTION: DASHBOARD -->
+        <section id="dashboard" class="max-w-4xl mx-auto animate-fade-in block">
+            <header class="mb-8">
+                <h2 class="text-3xl font-bold text-slate-800">Tu Ruta de Aprendizaje</h2>
+                <p class="mt-2 text-slate-600">
+                    Esta guía consolida los conocimientos críticos sobre gestión de datos y lógica de programación, 
+                    enfocándose en las áreas que requieren refuerzo: <span class="font-semibold text-teal-600">Integridad</span>, <span class="font-semibold text-blue-600">POO</span> y <span class="font-semibold text-amber-600">Sintaxis Precisa</span>.
+                </p>
+            </header>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+                <!-- Summary Card 1 -->
+                <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-100 card-hover cursor-pointer" onclick="showSection('db-core')">
+                    <div class="w-10 h-10 bg-teal-100 rounded-full flex items-center justify-center mb-4 text-teal-600 text-xl">💾</div>
+                    <h3 class="font-bold text-slate-800">Integridad de Datos</h3>
+                    <p class="text-sm text-slate-500 mt-2">ACID, Rollbacks y el Teorema CAP (Tolerancia a Particiones).</p>
+                    <div class="mt-4 text-xs font-semibold text-teal-600">Ver Módulo &rarr;</div>
+                </div>
+
+                <!-- Summary Card 2 -->
+                <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-100 card-hover cursor-pointer" onclick="showSection('java-oop')">
+                    <div class="w-10 h-10 bg-blue-100 rounded-full flex items-center justify-center mb-4 text-blue-600 text-xl">☕</div>
+                    <h3 class="font-bold text-slate-800">Conceptos POO</h3>
+                    <p class="text-sm text-slate-500 mt-2">Herencia (extends), Clases Abstractas y Sobrecarga de métodos.</p>
+                    <div class="mt-4 text-xs font-semibold text-blue-600">Ver Módulo &rarr;</div>
+                </div>
+
+                <!-- Summary Card 3 -->
+                <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-100 card-hover cursor-pointer" onclick="showSection('java-syntax')">
+                    <div class="w-10 h-10 bg-amber-100 rounded-full flex items-center justify-center mb-4 text-amber-600 text-xl">📝</div>
+                    <h3 class="font-bold text-slate-800">Sintaxis Java</h3>
+                    <p class="text-sm text-slate-500 mt-2">Diferencias críticas: length vs size(), private vs final.</p>
+                    <div class="mt-4 text-xs font-semibold text-amber-600">Ver Módulo &rarr;</div>
+                </div>
+            </div>
+
+            <!-- Vocabulary Flashcards Preview -->
+            <div class="bg-white rounded-xl border border-gray-200 p-6">
+                <h3 class="font-bold text-slate-800 mb-4">Vocabulario Esencial</h3>
+                <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
+                    <!-- Card 1 -->
+                    <div class="flip-card" onclick="this.classList.toggle('flipped')">
+                        <div class="flip-card-inner">
+                            <div class="flip-card-front">
+                                <span class="font-bold text-slate-700">Atomicidad</span>
+                            </div>
+                            <div class="flip-card-back text-sm">
+                                "Todo o nada". Indivisible.
+                            </div>
+                        </div>
+                    </div>
+                    <!-- Card 2 -->
+                    <div class="flip-card" onclick="this.classList.toggle('flipped')">
+                        <div class="flip-card-inner">
+                            <div class="flip-card-front">
+                                <span class="font-bold text-slate-700">Extends</span>
+                            </div>
+                            <div class="flip-card-back text-sm">
+                                Herencia en Java.
+                            </div>
+                        </div>
+                    </div>
+                    <!-- Card 3 -->
+                    <div class="flip-card" onclick="this.classList.toggle('flipped')">
+                        <div class="flip-card-inner">
+                            <div class="flip-card-front">
+                                <span class="font-bold text-slate-700">Final</span>
+                            </div>
+                            <div class="flip-card-back text-sm">
+                                Constante / Inmutable.
+                            </div>
+                        </div>
+                    </div>
+                    <!-- Card 4 -->
+                    <div class="flip-card" onclick="this.classList.toggle('flipped')">
+                        <div class="flip-card-inner">
+                            <div class="flip-card-front">
+                                <span class="font-bold text-slate-700">Private</span>
+                            </div>
+                            <div class="flip-card-back text-sm">
+                                Visible solo en su clase.
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <p class="text-center text-xs text-gray-400 mt-4">Haz clic en las tarjetas para girarlas</p>
+            </div>
+        </section>
+
+        <!-- SECTION: DB CORE (ACID/CAP) -->
+        <section id="db-core" class="max-w-4xl mx-auto hidden">
+            <header class="mb-8 border-b pb-4">
+                <h2 class="text-3xl font-bold text-teal-800">Integridad y Distribución</h2>
+                <p class="mt-2 text-slate-600">
+                    En este módulo reforzamos el concepto de **Atomicidad** (la 'A' de ACID) y cómo la **Tolerancia a Particiones** (la 'P' de CAP) permite que los sistemas distribuidos sobrevivan a fallos de red.
+                </p>
+            </header>
+
+            <!-- ACID Simulator -->
+            <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6 mb-8">
+                <div class="flex justify-between items-center mb-4">
+                    <h3 class="font-bold text-lg text-slate-800">Simulador de Integridad: Atomicidad</h3>
+                    <span class="bg-teal-100 text-teal-800 text-xs px-2 py-1 rounded-full font-bold">RA4</span>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                    <div class="space-y-4">
+                        <p class="text-sm text-gray-600">Intenta realizar una transferencia. Si ocurre un error antes de confirmar, usa <code class="bg-gray-100 px-1 py-0.5 rounded text-red-600 font-mono">ROLLBACK</code>.</p>
+                        
+                        <div class="bg-slate-50 p-4 rounded border border-slate-200 font-mono text-sm space-y-2">
+                            <div class="flex justify-between"><span>Cuenta Origen:</span> <span id="sim-bal-a" class="font-bold text-teal-600">1000€</span></div>
+                            <div class="flex justify-between"><span>Cuenta Destino:</span> <span id="sim-bal-b" class="font-bold text-teal-600">0€</span></div>
+                            <div class="h-px bg-gray-200 my-2"></div>
+                            <div id="sim-log" class="text-xs text-slate-400 h-20 overflow-y-auto">Esperando operación...</div>
+                        </div>
+
+                        <div class="flex space-x-2">
+                            <button onclick="simAction('transfer')" class="flex-1 bg-blue-600 text-white py-2 rounded text-sm hover:bg-blue-700 transition">Iniciar Transferencia</button>
+                            <button onclick="simAction('fail')" class="flex-1 bg-amber-500 text-white py-2 rounded text-sm hover:bg-amber-600 transition">Simular Fallo ⚡</button>
+                        </div>
+                        <div class="flex space-x-2">
+                            <button onclick="simAction('commit')" id="btn-commit" disabled class="flex-1 bg-gray-300 text-white py-2 rounded text-sm transition">COMMIT (Guardar)</button>
+                            <button onclick="simAction('rollback')" id="btn-rollback" disabled class="flex-1 bg-gray-300 text-white py-2 rounded text-sm transition">ROLLBACK (Deshacer)</button>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-teal-50 p-5 rounded-lg border border-teal-100 flex flex-col justify-center">
+                        <h4 class="font-bold text-teal-800 mb-2">Concepto Clave: ROLLBACK</h4>
+                        <p class="text-sm text-teal-700 mb-3">
+                            El comando <strong>ROLLBACK</strong> es la red de seguridad. Si una transacción falla a mitad de camino (se debita A pero no se acredita B), el rollback devuelve todo al estado original.
+                        </p>
+                        <div class="bg-white p-3 rounded border border-teal-200 text-xs italic text-gray-500">
+                            "Sin Atomicidad, podríamos perder dinero en el limbo digital."
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- CAP Theorem Chart -->
+            <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+                <h3 class="font-bold text-lg text-slate-800 mb-4">Teorema CAP: Visualizando los Compromisos</h3>
+                <div class="flex flex-col md:flex-row items-center gap-8">
+                    <div class="w-full md:w-1/2">
+                        <div class="chart-container">
+                            <canvas id="capRadarChart"></canvas>
+                        </div>
+                    </div>
+                    <div class="w-full md:w-1/2 space-y-4">
+                        <div class="p-3 bg-red-50 border-l-4 border-red-500 rounded">
+                            <h4 class="font-bold text-red-700 text-sm">P: Tolerancia a Particiones</h4>
+                            <p class="text-xs text-gray-600 mt-1">Es la capacidad de seguir funcionando aunque se corte la comunicación entre servidores. <br><strong>¡Es obligatorio en sistemas distribuidos!</strong></p>
+                        </div>
+                        <div class="p-3 bg-blue-50 border-l-4 border-blue-500 rounded">
+                            <h4 class="font-bold text-blue-700 text-sm">C: Consistencia</h4>
+                            <p class="text-xs text-gray-600 mt-1">Todos ven los mismos datos al mismo tiempo.</p>
+                        </div>
+                        <div class="p-3 bg-green-50 border-l-4 border-green-500 rounded">
+                            <h4 class="font-bold text-green-700 text-sm">A: Disponibilidad</h4>
+                            <p class="text-xs text-gray-600 mt-1">El sistema siempre responde, aunque los datos sean viejos.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION: JAVA OOP (RA5) -->
+        <section id="java-oop" class="max-w-4xl mx-auto hidden">
+            <header class="mb-8 border-b pb-4">
+                <h2 class="text-3xl font-bold text-blue-800">Lógica Orientada a Objetos</h2>
+                <p class="mt-2 text-slate-600">
+                    Profundizamos en los pilares de la POO. Es crucial distinguir entre crear un molde (Clase Abstracta) y usarlo, y entender cómo la Sobrecarga permite flexibilidad en los nombres de métodos.
+                </p>
+            </header>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <!-- Abstract vs Concrete -->
+                <div class="bg-white p-6 rounded-xl border border-gray-200 shadow-sm">
+                    <h3 class="font-bold text-slate-800 mb-4">Clases: ¿Molde o Instancia?</h3>
+                    <div class="relative bg-gray-50 p-4 rounded-lg h-64 flex flex-col items-center justify-center border border-gray-200">
+                        <!-- Visual representation -->
+                        <div class="flex gap-4 mb-4">
+                            <div class="w-24 h-20 border-2 border-dashed border-gray-400 rounded flex items-center justify-center text-gray-400 text-xs text-center p-1">
+                                Clase Abstracta<br>(Vehículo)<br>❌ new()
+                            </div>
+                            <div class="text-2xl text-gray-400">⬇️</div>
+                            <div class="w-24 h-20 bg-blue-100 border-2 border-blue-500 rounded flex items-center justify-center text-blue-700 text-xs text-center p-1 shadow-md">
+                                Clase Concreta<br>(Coche)<br>✅ new()
+                            </div>
+                        </div>
+                        <div class="text-xs text-slate-600 text-center max-w-xs">
+                            <p><strong>Recuerda:</strong> No puedes instanciar lo abstracto. Necesitas una clase concreta que use <code class="font-mono bg-gray-200 px-1 rounded">extends</code>.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Overloading vs Overriding -->
+                <div class="bg-white p-6 rounded-xl border border-gray-200 shadow-sm">
+                    <h3 class="font-bold text-slate-800 mb-4">Polimorfismo: Sobrecarga vs Sobreescritura</h3>
+                    <div class="space-y-3">
+                        <div class="group cursor-pointer">
+                            <div class="flex items-center justify-between bg-blue-50 p-3 rounded border border-blue-100 group-hover:bg-blue-100 transition">
+                                <span class="font-bold text-blue-800 text-sm">Sobrecarga (Overloading)</span>
+                                <span class="text-xs bg-white px-2 py-1 rounded text-blue-600">Mismo nombre, distintos params</span>
+                            </div>
+                            <div class="hidden group-hover:block p-3 bg-slate-800 text-green-400 font-mono text-xs rounded mt-1">
+                                void calcular(int a) { ... }<br>
+                                void calcular(int a, int b) { ... }
+                            </div>
+                        </div>
+
+                        <div class="group cursor-pointer">
+                            <div class="flex items-center justify-between bg-purple-50 p-3 rounded border border-purple-100 group-hover:bg-purple-100 transition">
+                                <span class="font-bold text-purple-800 text-sm">Sobreescritura (Overriding)</span>
+                                <span class="text-xs bg-white px-2 py-1 rounded text-purple-600">Herencia + Cambio de lógica</span>
+                            </div>
+                            <div class="hidden group-hover:block p-3 bg-slate-800 text-green-400 font-mono text-xs rounded mt-1">
+                                @Override<br>
+                                void mover() { // Lógica nueva }
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Access Modifiers -->
+                <div class="md:col-span-2 bg-white p-6 rounded-xl border border-gray-200 shadow-sm">
+                    <h3 class="font-bold text-slate-800 mb-4">Encapsulación y Acceso</h3>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-sm text-left text-gray-500">
+                            <thead class="text-xs text-gray-700 uppercase bg-gray-50">
+                                <tr>
+                                    <th class="px-6 py-3">Modificador</th>
+                                    <th class="px-6 py-3">Visibilidad</th>
+                                    <th class="px-6 py-3">Uso Ideal</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr class="bg-white border-b hover:bg-gray-50">
+                                    <td class="px-6 py-4 font-mono font-bold text-red-600">private</td>
+                                    <td class="px-6 py-4">Solo la propia clase</td>
+                                    <td class="px-6 py-4">Atributos internos (Encapsulación)</td>
+                                </tr>
+                                <tr class="bg-white border-b hover:bg-gray-50">
+                                    <td class="px-6 py-4 font-mono font-bold text-yellow-600">protected</td>
+                                    <td class="px-6 py-4">Clase + Hijos + Paquete</td>
+                                    <td class="px-6 py-4">Herencia controlada</td>
+                                </tr>
+                                <tr class="bg-white hover:bg-gray-50">
+                                    <td class="px-6 py-4 font-mono font-bold text-green-600">public</td>
+                                    <td class="px-6 py-4">Todo el mundo</td>
+                                    <td class="px-6 py-4">Métodos de API, constantes globales</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION: JAVA SYNTAX (RA6) -->
+        <section id="java-syntax" class="max-w-4xl mx-auto hidden">
+            <header class="mb-8 border-b pb-4">
+                <h2 class="text-3xl font-bold text-amber-700">Sintaxis y Colecciones</h2>
+                <p class="mt-2 text-slate-600">
+                    Detalles pequeños que causan grandes errores en los exámenes. Aquí clarificamos el uso de <code>size()</code> y las palabras reservadas.
+                </p>
+            </header>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                <!-- Size vs Length Interactive -->
+                <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-200">
+                    <h3 class="font-bold text-slate-800 mb-4">El dilema del tamaño</h3>
+                    <p class="text-sm text-gray-600 mb-4">Haz clic en el tipo de dato para ver cómo se mide su tamaño en Java.</p>
+                    
+                    <div class="flex space-x-2 mb-4">
+                        <button onclick="showSizeLogic('string')" class="flex-1 py-2 text-sm bg-gray-100 hover:bg-gray-200 rounded">String</button>
+                        <button onclick="showSizeLogic('array')" class="flex-1 py-2 text-sm bg-gray-100 hover:bg-gray-200 rounded">Array []</button>
+                        <button onclick="showSizeLogic('list')" class="flex-1 py-2 text-sm bg-amber-100 hover:bg-amber-200 rounded text-amber-900 font-bold">ArrayList</button>
+                    </div>
+
+                    <div id="size-display" class="bg-slate-800 p-6 rounded-lg text-center h-32 flex flex-col justify-center items-center transition-all">
+                        <code class="text-xl text-green-400 font-mono mb-2">lista.size()</code>
+                        <p class="text-gray-400 text-xs">Usa el método .size() para colecciones dinámicas.</p>
+                    </div>
+                </div>
+
+                <!-- Keywords: Static vs Final -->
+                <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-200">
+                    <h3 class="font-bold text-slate-800 mb-4">Palabras Reservadas Confusas</h3>
+                    <div class="space-y-4">
+                        <div class="border-l-4 border-amber-500 pl-4 py-1">
+                            <h4 class="font-mono font-bold text-slate-800">final</h4>
+                            <p class="text-sm text-slate-600">"Esto no cambia".</p>
+                            <ul class="list-disc list-inside text-xs text-gray-500 mt-1">
+                                <li>Variable: Constante.</li>
+                                <li>Método: No se puede sobrescribir.</li>
+                                <li>Clase: No se puede heredar.</li>
+                            </ul>
+                        </div>
+                        <div class="border-l-4 border-blue-500 pl-4 py-1">
+                            <h4 class="font-mono font-bold text-slate-800">static</h4>
+                            <p class="text-sm text-slate-600">"Pertenece al plano, no a la casa".</p>
+                            <ul class="list-disc list-inside text-xs text-gray-500 mt-1">
+                                <li>Compartido por todas las instancias.</li>
+                                <li>Se accede con <code>NombreClase.variable</code>.</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION: QUIZ -->
+        <section id="quiz" class="max-w-3xl mx-auto hidden">
+            <header class="mb-8 text-center">
+                <h2 class="text-3xl font-bold text-slate-800">Autoevaluación Final</h2>
+                <p class="mt-2 text-slate-600">Pon a prueba lo que has repasado en los módulos anteriores.</p>
+            </header>
+
+            <div id="quiz-container" class="space-y-6">
+                <!-- Questions injected via JS -->
+            </div>
+
+            <div id="quiz-results" class="hidden text-center bg-white p-8 rounded-xl border border-gray-200 shadow-lg mt-8">
+                <div class="text-6xl mb-4">🎉</div>
+                <h3 class="text-2xl font-bold text-slate-800">¡Repaso Completado!</h3>
+                <p class="text-lg text-gray-600 mt-2">Puntuación: <span id="score-val" class="font-bold text-blue-600"></span>/4</p>
+                <button onclick="location.reload()" class="mt-6 bg-slate-800 text-white px-6 py-2 rounded hover:bg-slate-700 transition">Reiniciar Estudio</button>
+            </div>
+            
+            <button id="submit-quiz" onclick="checkQuiz()" class="w-full bg-blue-600 text-white py-4 rounded-xl font-bold text-lg shadow-lg hover:bg-blue-700 transition mt-8">
+                Verificar Respuestas
+            </button>
+        </section>
+
+    </main>
+
+    <script>
+        // State Management
+        let currentSection = 'dashboard';
+        let transactionState = { balanceA: 1000, balanceB: 0, inTransaction: false, hasError: false };
+
+        // Navigation Logic
+        function showSection(sectionId) {
+            // Hide all sections
+            ['dashboard', 'db-core', 'java-oop', 'java-syntax', 'quiz'].forEach(id => {
+                document.getElementById(id).classList.add('hidden');
+            });
+            
+            // Show target section
+            const target = document.getElementById(sectionId);
+            target.classList.remove('hidden');
+            target.classList.add('animate-fade-in'); // simple animation class usage
+            
+            // Update sidebar active state
+            document.querySelectorAll('.nav-link').forEach(link => {
+                link.classList.remove('active');
+            });
+            // Find the link calling this (approximate match)
+            const links = document.querySelectorAll('.nav-link');
+            if (sectionId === 'dashboard') links[0].classList.add('active');
+            if (sectionId === 'db-core') links[1].classList.add('active');
+            if (sectionId === 'java-oop') links[2].classList.add('active');
+            if (sectionId === 'java-syntax') links[3].classList.add('active');
+            if (sectionId === 'quiz') links[4].classList.add('active');
+
+            // Resize charts if becoming visible
+            if (sectionId === 'db-core') {
+                renderCapChart();
+            }
+        }
+
+        // Mobile Menu
+        document.getElementById('mobile-menu-btn').addEventListener('click', () => {
+            const sidebar = document.getElementById('sidebar');
+            sidebar.classList.toggle('hidden');
+            sidebar.classList.toggle('flex');
+            sidebar.classList.toggle('absolute');
+            sidebar.classList.toggle('w-full');
+            sidebar.classList.toggle('h-screen');
+        });
+
+        // --- SECTION: DB CORE LOGIC ---
+
+        // Transaction Simulator
+        function simAction(action) {
+            const log = document.getElementById('sim-log');
+            const btnCommit = document.getElementById('btn-commit');
+            const btnRollback = document.getElementById('btn-rollback');
+            const balA = document.getElementById('sim-bal-a');
+            const balB = document.getElementById('sim-bal-b');
+
+            const timestamp = new Date().toLocaleTimeString();
+
+            if (action === 'transfer') {
+                transactionState.inTransaction = true;
+                transactionState.hasError = false;
+                log.innerHTML += `<div class="text-blue-500">[${timestamp}] BEGIN TRANSACTION</div>`;
+                log.innerHTML += `<div class="text-gray-600">[${timestamp}] UPDATE CuentaA SET saldo = 500</div>`;
+                balA.innerText = "500€";
+                log.scrollTop = log.scrollHeight;
+                
+                // Enable controls
+                btnCommit.disabled = false;
+                btnRollback.disabled = false;
+                btnCommit.classList.remove('bg-gray-300'); btnCommit.classList.add('bg-green-600', 'hover:bg-green-700');
+                btnRollback.classList.remove('bg-gray-300'); btnRollback.classList.add('bg-gray-500', 'hover:bg-gray-600');
+            }
+
+            if (action === 'fail') {
+                if (!transactionState.inTransaction) {
+                    alert("Inicia una transacción primero.");
+                    return;
+                }
+                transactionState.hasError = true;
+                log.innerHTML += `<div class="text-red-500 font-bold">[${timestamp}] ERROR: Conexión perdida con CuentaB</div>`;
+                log.scrollTop = log.scrollHeight;
+            }
+
+            if (action === 'commit') {
+                if (transactionState.hasError) {
+                    alert("No puedes hacer COMMIT si hubo un error. Los datos serían inconsistentes. Debes hacer ROLLBACK.");
+                    return;
+                }
+                log.innerHTML += `<div class="text-green-600 font-bold">[${timestamp}] COMMIT SUCCESS.</div>`;
+                log.innerHTML += `<div class="text-gray-500">-----------</div>`;
+                balB.innerText = "500€";
+                resetSimControls();
+            }
+
+            if (action === 'rollback') {
+                log.innerHTML += `<div class="text-amber-600 font-bold">[${timestamp}] ROLLBACK EXECUTED.</div>`;
+                log.innerHTML += `<div class="text-gray-500 text-xs">Restaurando valores originales...</div>`;
+                log.innerHTML += `<div class="text-gray-500">-----------</div>`;
+                balA.innerText = "1000€";
+                balB.innerText = "0€";
+                resetSimControls();
+            }
+        }
+
+        function resetSimControls() {
+            transactionState.inTransaction = false;
+            transactionState.hasError = false;
+            const btnCommit = document.getElementById('btn-commit');
+            const btnRollback = document.getElementById('btn-rollback');
+            
+            btnCommit.disabled = true;
+            btnRollback.disabled = true;
+            
+            btnCommit.className = 'flex-1 bg-gray-300 text-white py-2 rounded text-sm transition';
+            btnRollback.className = 'flex-1 bg-gray-300 text-white py-2 rounded text-sm transition';
+            
+            document.getElementById('sim-log').scrollTop = document.getElementById('sim-log').scrollHeight;
+        }
+
+        // CAP Chart
+        let capChartInstance = null;
+        function renderCapChart() {
+            if (capChartInstance) return; // Prevent redraw
+            
+            const ctx = document.getElementById('capRadarChart').getContext('2d');
+            capChartInstance = new Chart(ctx, {
+                type: 'radar',
+                data: {
+                    labels: ['Consistencia (C)', 'Disponibilidad (A)', 'Tolerancia a Particiones (P)'],
+                    datasets: [{
+                        label: 'Sistemas Ideales (Imposible)',
+                        data: [100, 100, 100],
+                        borderColor: 'rgba(200, 200, 200, 0.5)',
+                        borderDash: [5, 5],
+                        fill: false
+                    }, {
+                        label: 'Tu Sistema Distribuido',
+                        data: [40, 90, 100], // AP system example
+                        backgroundColor: 'rgba(13, 148, 136, 0.2)',
+                        borderColor: '#0d9488',
+                        pointBackgroundColor: '#0d9488',
+                        pointBorderColor: '#fff',
+                        pointHoverBackgroundColor: '#fff',
+                        pointHoverBorderColor: '#0d9488'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    elements: { line: { borderWidth: 3 } },
+                    scales: {
+                        r: {
+                            angleLines: { display: false },
+                            suggestedMin: 0,
+                            suggestedMax: 100,
+                            ticks: { display: false }
+                        }
+                    },
+                    plugins: {
+                        legend: { position: 'bottom' },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    if (context.label.includes('Particiones')) return "P: Obligatorio en redes";
+                                    return context.formattedValue;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // --- SECTION: JAVA SYNTAX LOGIC ---
+        function showSizeLogic(type) {
+            const display = document.getElementById('size-display');
+            if (type === 'string') {
+                display.innerHTML = `
+                    <code class="text-xl text-pink-400 font-mono mb-2">"texto".length()</code>
+                    <p class="text-gray-400 text-xs">Los Strings usan un <strong>método</strong> length().</p>`;
+            } else if (type === 'array') {
+                display.innerHTML = `
+                    <code class="text-xl text-blue-400 font-mono mb-2">array.length</code>
+                    <p class="text-gray-400 text-xs">Los Arrays tienen un <strong>atributo</strong> length (sin paréntesis).</p>`;
+            } else {
+                display.innerHTML = `
+                    <code class="text-xl text-green-400 font-mono mb-2">lista.size()</code>
+                    <p class="text-gray-400 text-xs">Las Colecciones usan el método <strong>.size()</strong>.</p>`;
+            }
+        }
+
+        // --- SECTION: QUIZ LOGIC ---
+        const quizData = [
+            {
+                q: "¿Qué comando SQL se usa para deshacer cambios no confirmados?",
+                options: ["DELETE", "ROLLBACK", "COMMIT", "UNDO"],
+                correct: 1 // index
+            },
+            {
+                q: "¿Qué método devuelve el número de elementos de un ArrayList?",
+                options: ["length", "length()", "size()", "count()"],
+                correct: 2
+            },
+            {
+                q: "¿Qué concepto permite métodos con mismo nombre pero distintos parámetros?",
+                options: ["Sobrecarga", "Sobreescritura", "Herencia", "Encapsulación"],
+                correct: 0
+            },
+            {
+                q: "¿Se puede hacer 'new' de una clase abstracta?",
+                options: ["Sí, siempre", "No, nunca", "Solo si es static", "Solo si está vacía"],
+                correct: 1
+            }
+        ];
+
+        function initQuiz() {
+            const container = document.getElementById('quiz-container');
+            container.innerHTML = '';
+            
+            quizData.forEach((item, index) => {
+                const qDiv = document.createElement('div');
+                qDiv.className = "bg-white p-6 rounded-xl shadow-sm border border-gray-100";
+                
+                let html = `<h4 class="font-bold text-slate-800 mb-4">${index+1}. ${item.q}</h4><div class="space-y-2">`;
+                
+                item.options.forEach((opt, optIndex) => {
+                    html += `
+                        <label class="flex items-center space-x-3 p-3 rounded border border-gray-100 hover:bg-gray-50 cursor-pointer">
+                            <input type="radio" name="q${index}" value="${optIndex}" class="form-radio text-blue-600 h-4 w-4">
+                            <span class="text-sm text-gray-700">${opt}</span>
+                        </label>
+                    `;
+                });
+                
+                html += `</div><div id="feedback-${index}" class="mt-2 text-sm font-bold hidden"></div>`;
+                qDiv.innerHTML = html;
+                container.appendChild(qDiv);
+            });
+        }
+
+        function checkQuiz() {
+            let score = 0;
+            quizData.forEach((item, index) => {
+                const selected = document.querySelector(`input[name="q${index}"]:checked`);
+                const feedback = document.getElementById(`feedback-${index}`);
+                feedback.classList.remove('hidden');
+                
+                if (selected && parseInt(selected.value) === item.correct) {
+                    score++;
+                    feedback.className = "mt-2 text-sm font-bold text-green-600";
+                    feedback.innerHTML = "✅ ¡Correcto!";
+                    // visual clue on parent
+                    selected.parentElement.classList.add('bg-green-50', 'border-green-200');
+                } else {
+                    feedback.className = "mt-2 text-sm font-bold text-red-500";
+                    feedback.innerHTML = `❌ Incorrecto. La respuesta era: ${item.options[item.correct]}`;
+                }
+            });
+
+            document.getElementById('submit-quiz').classList.add('hidden');
+            document.getElementById('quiz-results').classList.remove('hidden');
+            document.getElementById('score-val').innerText = score;
+        }
+
+        // Initialize
+        initQuiz();
+
+    </script>
+</body>
+</html>
